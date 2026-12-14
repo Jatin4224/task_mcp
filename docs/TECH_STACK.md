@@ -90,6 +90,7 @@ The generator libraries are **dev-only**: the generated files are committed, so 
 | --------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | `setup`         | `npm run build && npm run ingest`                         | Once, after `npm install` (README step 3)                                            |
 | `build`         | `tsc`                                                     | Compiles `src/` → `dist/`                                                            |
+| `typecheck` | `tsc -p tsconfig.check.json` | Type-checks `src/`, `scripts/` and `tests/` (tsx and vitest run TypeScript without checking types) |
 | `ingest`        | `node dist/ingest/index.js`                               | Rebuilds LanceDB for `COMPANY_ID`; downloads the model on first run                  |
 | `start`         | `node dist/server.js`                                     | What Claude Desktop runs                                                             |
 | `dev`           | `tsx src/server.ts`                                       | Local development without building                                                   |
@@ -171,7 +172,7 @@ Claude Desktop ─stdio─► McpServer ─► zod parse input
 claude mcp add mini-ai-brain -e AS_OF_DATE=2026-12-14 -- node /abs/path/mini-ai-brain/dist/server.js
 ```
 
-**CI (Q42):** `.github/workflows/ci.yml` runs on Node 22 / ubuntu-latest: `npm ci` → `npm run build` → `npm run lint` → `npm test`. The eval script stays local, so CI never downloads the model.
+**CI (Q42):** `.github/workflows/ci.yml` runs on Node 22 / ubuntu-latest: `npm ci` → `npm run build` → `npm run typecheck` → `npm run lint` → `npm test`. The eval script stays local, so CI never downloads the model.
 
 **Language (Q45):** MiniLM is English-only, so questions are expected in English.
 

@@ -177,6 +177,8 @@ Today = 2026-12-14 (Mon). Use customer `Beta Builders`.
 
 ## G2. Dummy data checks (Q19–Q26, Q33–Q35)
 
+Automated in `tests/sample-data.test.ts` (part of `npm test`), except G12, which needs search (milestone 4).
+
 | ID  | Test                                                                                     | Expected                                                                                           | Tag |
 | --- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | --- |
 | G6  | Search the text of all 8 docs for `profit`, `margin`, `cost price`, `revenue`            | No matches (Q23)                                                                                   | U/S |
