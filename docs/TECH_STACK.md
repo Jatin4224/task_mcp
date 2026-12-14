@@ -96,7 +96,8 @@ The generator libraries are **dev-only**: the generated files are committed, so 
 | `dev`           | `tsx src/server.ts`                                       | Local development without building                                                   |
 | `test`          | `vitest run`                                              | Unit tests                                                                           |
 | `lint`          | `biome check .`                                           | Lint + format check (CI runs it too)                                                 |
-| `eval`          | `tsx scripts/eval.ts`                                     | Retrieval check (≥ 9/10 correct source in top 3; profit-type questions find nothing) |
+| `eval`          | `tsx scripts/eval.ts`                                     | Retrieval check (≥ 8/9 correct source in top 3; profit-type questions find nothing; threshold sweep) |
+| `smoke`         | `tsx scripts/smoke.ts`                                    | The 4 demo flows over real MCP (spawns `dist/server.js` from another folder) with the real model; local only |
 | `generate-data` | `tsx scripts/generate-sample-data.ts`                     | Recreates the dummy data (the output is already committed)                           |
 | `inspect`       | `npx @modelcontextprotocol/inspector node dist/server.js` | Manual tool testing                                                                  |
 
