@@ -15,3 +15,6 @@ data/**/.lancedb/
 data/**/vectors.json
 data/**/followups.json
 data/**/*.tmp
+
+# Local caches: the embedding model (.cache/models) and build notes
+.cache/

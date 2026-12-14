@@ -3,7 +3,7 @@
 |                  |                                                                                                                        |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | **Project**      | OARTH Engineering Task: Mini AI Brain                                                                                  |
-| **Status**       | v2, matches [DECISIONS.md](DECISIONS.md) (Q1–Q36); terms in [GLOSSARY.md](../GLOSSARY.md)                              |
+| **Status**       | v2, matches [DECISIONS.md](DECISIONS.md) (Q1–Q55); terms in [GLOSSARY.md](../GLOSSARY.md)                              |
 | **Time box**     | 6 to 8 hours of work, hard stop at 8h, due 3 days after receipt                                                        |
 | **Stack**        | TypeScript on Node ≥ 22.12, MCP server over stdio, LanceDB, local embeddings. Full map: [TECH_STACK.md](TECH_STACK.md) |
 | **Deliverables** | Git repo, README, 3 to 5 min demo video, trade-offs note                                                               |
@@ -193,7 +193,7 @@ The brief allows us to create our own data if the official folder doesn't arrive
 | ING-1 | Read every `.pdf` (via `unpdf`) and `.docx` (via `mammoth` → HTML, so headings come through as `h1`–`h3`) in `data/<company>/docs/`. Skip other files with a warning.                                            |
 | ING-2 | **Split by heading first.** One section = one chunk, which gives the `section` name for citations. For PDFs, detect headings with simple rules (numbered lines like `3.` or `3.1`, short ALL-CAPS lines).        |
 | ING-3 | **Size cap:** all-MiniLM-L6-v2 truncates input at 256 tokens. Sections longer than about 180 words are split into sub-chunks of up to about 180 words, with a 30-word overlap, and keep the same `section` name. |
-| ING-4 | **Price list / tables:** one chunk per row (or a small group of rows), with the column headers repeated, e.g. `Product: OPC 53 Cement 50kg \| Unit: bag \| Price: ₹420`.                                         |
+| ING-4 | **Price list / tables (Q51):** a table section is chunked like any other section (rows kept as lines of text; the ~180-word cap still applies). No row-level chunks: the whole cement table scores 0.76 for the OPC 53 price question. |
 | ING-5 | Before embedding, prefix the text with its context: `[Return Policy > 3. Damaged or Broken Goods] …`. Store the raw text separately for display.                                                                 |
 | ING-6 | Idempotent: each run drops and rebuilds that company's table. Print a summary: number of files, chunks per file, duration.                                                                                       |
 | ING-7 | A corrupt or unreadable file logs an error with the filename and is skipped. It doesn't abort the whole run.                                                                                                     |

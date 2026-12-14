@@ -1,6 +1,6 @@
 # Decisions Log: Mini AI Brain
 
-Everything we agreed before writing any code. PRD.md and TEST_CASES.md have been updated to match. If they ever disagree with this file, **this file wins**.
+Everything we agreed before writing any code, plus the decisions made while building (Part 4). PRD.md and TEST_CASES.md have been updated to match. If they ever disagree with this file, **this file wins**.
 
 Related files: [PRD.md](PRD.md) · [TEST_CASES.md](TEST_CASES.md) · [GLOSSARY.md](../GLOSSARY.md)
 
@@ -18,7 +18,7 @@ Related files: [PRD.md](PRD.md) · [TEST_CASES.md](TEST_CASES.md) · [GLOSSARY.m
 | F6  | Pinecone is **not used**.                                                                                                                                  | Needs an account and key; overkill for about 150 chunks.                                                   |
 | F7  | A plain JSON vector store is the **fallback only** if LanceDB fails to install.                                                                            | It would look like a shortcut if used by choice.                                                           |
 | F8  | **Only `docs/` goes into RAG.** The CSVs are read directly by code; follow-ups are written to a JSON file.                                                 | Similarity search can't do filtering, date maths or totals.                                                |
-| F9  | **Chunk by heading**, about 180 words max, 30-word overlap; one chunk per price-list row with headers repeated; prefix `[Doc > Section]` before embedding. | Gives exact section citations; MiniLM cuts off input at about 256 tokens.                                  |
+| F9  | **Chunk by heading**, about 180 words max, 30-word overlap; ~~one chunk per price-list row with headers repeated~~ (replaced by **Q51**); prefix `[Doc > Section]` before embedding. | Gives exact section citations; MiniLM cuts off input at about 256 tokens.                                  |
 | F10 | Each chunk stores: `id, company_id, document, section, page, chunk_index, text, vector`.                                                                   | Text for the answer, vector for search, doc + section for the citation, company_id for isolation.          |
 | F11 | **"I don't know" in 3 layers:** relevance threshold (`MIN_RELEVANCE` = 0.35), tool descriptions that say what they don't cover, and server instructions.   | The brief scores "says I don't know when it should".                                                       |
 | F12 | Setup: `git clone` → `npm install` → `npm run setup` (build + ingest).                                                                                     | Under the 5-command limit.                                                                                 |
@@ -94,7 +94,7 @@ Related files: [PRD.md](PRD.md) · [TEST_CASES.md](TEST_CASES.md) · [GLOSSARY.m
 | Q45 | Hindi / Hinglish questions    | **English only.** Test C9 is dropped; noted as a limitation; a multilingual model goes in "next steps".                                                                                 |
 | Q46 | Demo video                    | **OBS**, with your voice, uploaded as an **unlisted YouTube** link in the README.                                                                                                       |
 | Q47 | Mentioning AI tools           | One honest README line: built with help from Claude Code, every part reviewed and understood by you.                                                                                    |
-| Q48 | How we build                  | **Milestones**: scaffold → dummy data → ingest → tools → tests → docs. One small commit each, and **a walkthrough with you after each** before moving on.                               |
+| Q48 | How we build                  | **Milestones**: scaffold → dummy data → ingest → tools → tests → docs. One small commit each, and **a walkthrough with you after each** before moving on. (The pause is replaced by **Q55**.)                               |
 
 ---
 
@@ -115,3 +115,19 @@ Related files: [PRD.md](PRD.md) · [TEST_CASES.md](TEST_CASES.md) · [GLOSSARY.m
 | docs/adr/0001-local-only-retrieval-stack.md                            | Create (Q36)                                                                                                                                    |
 | PRD, TECH_STACK, TEST_CASES                                            | Round 3 (Q37–Q48) ✅ applied                                                                                                                    |
 | File moves into `docs/`, `git init`, LICENSE, `.mcp.json`, CI workflow | ✅ Done in milestone 1                                                                                                                         |
+
+---
+
+## Part 4: Decisions made while building (session 2)
+
+These postdate Parts 1–3 and win where they conflict. The measurements behind them: with MiniLM and section-level chunks, real answers score **0.56–0.76**; wrong-topic questions inside the business domain (cement stock 0.57, weather in Jaipur 0.53, laptop returns 0.54) score in the same band; clearly unrelated ones (profit 0.26, revenue 0.22, salary 0.21) score far below.
+
+| #   | Question                            | Decision |
+| --- | ----------------------------------- | -------- |
+| Q49 | What the threshold can and can't do | A threshold alone **can't** separate wrong-topic questions (0.53–0.57) from real answers (from 0.56). Keep `MIN_RELEVANCE` = **0.35** to catch clearly unrelated questions (profit, revenue, salary → `found: false`). For the rest, "I don't know" comes from **Claude reading the candidate passages**, guided by the tool description ("results are candidates; answer only if a passage actually contains the answer") and the server instructions. TEST_CASES C13–C15 become Claude-level expectations, not `found: false`. |
+| Q50 | Hybrid search                       | **Measure first.** Add hybrid (keyword + vector) search via LanceDB's built-in full-text search **only if** `npm run eval` scores below 8/9. Record the numbers either way (NOTES.md). |
+| Q51 | Price-list chunks                   | **No row-level chunks.** A table section is chunked like any other section (the whole "2. Cement" table fits in one chunk and scores 0.76 for the OPC 53 question). Replaces part of F9 and PRD ING-4. |
+| Q52 | Embeddings in tests and CI          | Unit tests and CI use a **deterministic fake embedder** behind the same `Embedder` interface. The real model runs only in `npm run eval`, `npm run smoke` and local checks. **CI never downloads the model.** |
+| Q53 | Where the model is cached           | In a git-ignored **`.cache/models/`** at the project root (`env.cacheDir` set from `PROJECT_ROOT`, never the current directory). `npm run setup` downloads it once; afterwards everything works offline. |
+| Q54 | Tool metadata                       | Every tool gets **annotations** (`search_documents`, `get_overdue_invoices`: `readOnlyHint: true`; `create_follow_up`: `readOnlyHint: false`, `destructiveHint: false`, `idempotentHint: true` because the token makes a repeat confirm a no-op) and an **`outputSchema`**, after checking in the installed SDK how it behaves with `isError` results. |
+| Q55 | Workflow for milestones 3–6         | Built in one continuous session. Q48's pause after each milestone is replaced by **one local commit per milestone plus a written walkthrough per milestone** in the final handoff. Nothing is pushed without your OK. |
