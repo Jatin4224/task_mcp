@@ -444,7 +444,8 @@ mini-ai-brain/
       parsers.ts              # pdf + docx → sections
       chunker.ts              # section split, size cap, overlap, tables
     lib/
-      errors.ts  money.ts  dates.ts  log.ts (stderr)
+      errors.ts  money.ts (paise)  dates.ts  log.ts (stderr)
+      paths.ts (project root)  toolResult.ts (errors → isError)
   scripts/
     generate-sample-data.ts   # creates the dummy docs + CSVs (output committed)
     eval.ts                   # retrieval check (P0)
