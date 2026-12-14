@@ -4,8 +4,11 @@ coverage/
 *.log
 .DS_Store
 
-# Secrets / local settings
+# Secrets / local settings: every .env variant (.env, .env.local, .env.production...)
+# except the committed template
 .env
+.env.*
+!.env.example
 
 # Generated at runtime, never committed
 data/**/.lancedb/
