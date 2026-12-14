@@ -15,7 +15,7 @@ Document search runs entirely on the reviewer's machine: chunks live in an embed
 
 ## Consequences
 
-- The first `npm run setup` downloads the MiniLM model (about 25 MB) once; after that everything works offline.
+- The first `npm run setup` downloads the MiniLM model (about 90 MB, full-precision ONNX; Q58) once into `.cache/models/`; after that everything works offline.
 - MiniLM truncates input at about 256 tokens, which is why chunks are capped at about 180 words.
 - Retrieval quality is a little lower than with hosted models; this is checked with `npm run eval` and the `MIN_RELEVANCE` threshold.
 - Moving to Postgres later means a new `vectorStore` implementation and re-running ingest. The tools don't change.

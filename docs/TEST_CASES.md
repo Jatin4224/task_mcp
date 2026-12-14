@@ -20,7 +20,7 @@ Set `AS_OF_DATE=2026-12-14` (a Monday) for every test, so the dates and numbers 
 | ID  | Test                      | Steps                                                                  | Expected                                                                            | Tag |
 | --- | ------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --- |
 | A1  | Fresh clone works         | New folder → `git clone` → `npm install` → `npm run setup`             | Finishes with no errors in ≤ 5 commands; no API keys or accounts asked for          | S   |
-| A2  | Ingest summary            | `npm run ingest`                                                       | Prints the file count, chunks per file and total (about 60 to 150); exit code 0     | S   |
+| A2  | Ingest summary            | `npm run ingest`                                                       | Prints the file count, chunks per file and total (about 50 to 150; 53 for the sample docs, Q56); exit code 0 | S   |
 | A3  | Ingest is idempotent      | Run `npm run ingest` twice                                             | Same chunk count both times; no duplicates in LanceDB                               | S   |
 | A4  | Server starts             | Add the config to `claude_desktop_config.json`, restart Claude Desktop | Server shows as connected; exactly 3 tools listed                                   | D   |
 | A5  | Tool metadata             | Open the tools list in the Inspector                                   | Each tool has a clear name, a description and an input schema with types and limits | I   |

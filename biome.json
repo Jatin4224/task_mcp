@@ -5,6 +5,7 @@
       "**",
       "!dist",
       "!coverage",
+      "!.cache",
       "!data/**/.lancedb",
       "!data/**/vectors.json",
       "!**/*.md"

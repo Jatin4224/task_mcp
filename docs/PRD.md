@@ -213,7 +213,7 @@ The brief allows us to create our own data if the official folder doesn't arrive
 }
 ```
 
-Expected size: about 60 to 150 chunks for the whole company.
+Expected size: about 50 to 150 chunks for the whole company (the sample docs give 53: every section is under 180 words, so one section = one chunk; Q56).
 
 ### 6.2 MCP tools
 
@@ -378,7 +378,7 @@ Three layers, so the system doesn't guess:
 | MCP                    | `@modelcontextprotocol/sdk`, stdio transport                                                   | Works with Claude Desktop and Claude Code out of the box                  |
 | Validation             | `zod`                                                                                          | Native to the MCP SDK tool schemas                                        |
 | Vector store           | `@lancedb/lancedb`                                                                             | See §7.2                                                                  |
-| Embeddings             | `@huggingface/transformers`, `Xenova/all-MiniLM-L6-v2` (384 dimensions)                        | Local, free, no key; the model (about 25 MB) downloads once and is cached |
+| Embeddings             | `@huggingface/transformers`, `Xenova/all-MiniLM-L6-v2` (384 dimensions)                        | Local, free, no key; the model (about 90 MB, Q58) downloads once into `.cache/models/` |
 | PDF parsing            | `unpdf`                                                                                        | Maintained, pure JS, gives page text                                      |
 | DOCX parsing           | `mammoth` (HTML output)                                                                        | Keeps headings, which gives section names                                 |
 | CSV                    | `csv-parse`                                                                                    | Robust quoting and headers                                                |
