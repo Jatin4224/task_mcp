@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Secrets / local settings
+.env
+
+# Generated at runtime, never committed
+data/**/.lancedb/
+data/**/vectors.json
+data/**/followups.json
+data/**/*.tmp

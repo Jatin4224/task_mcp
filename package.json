@@ -1,0 +1,47 @@
+{
+  "name": "mini-ai-brain",
+  "version": "0.1.0",
+  "description": "MCP server that answers questions about Sharma Building Supplies from its documents and records.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "setup": "npm run build && npm run ingest",
+    "ingest": "node dist/ingest/index.js",
+    "start": "node dist/server.js",
+    "dev": "tsx src/server.ts",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "eval": "tsx scripts/eval.ts",
+    "generate-data": "tsx scripts/generate-sample-data.ts",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/server.js"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@lancedb/lancedb": "^0.42.1",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "apache-arrow": "^21.2.0",
+    "csv-parse": "^7.0.3",
+    "fastest-levenshtein": "^1.0.16",
+    "mammoth": "^1.13.1",
+    "node-html-parser": "^9.0.22",
+    "unpdf": "^3.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/node": "^26.6.12",
+    "@types/pdfkit": "^0.17.7",
+    "docx": "^9.16.2",
+    "pdfkit": "^0.21.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

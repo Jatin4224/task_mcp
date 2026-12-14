@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "mini-ai-brain": {
+      "command": "node",
+      "args": ["dist/server.js"],
+      "env": {
+        "COMPANY_ID": "sharma-building-supplies",
+        "AS_OF_DATE": "2026-12-14"
+      }
+    }
+  }
+}
