@@ -1,7 +1,7 @@
 /**
  * Money is always held as integer paise (1 rupee = 100 paise).
  *
- * Adding decimal rupees in JavaScript drifts (10000.10 + 5000.20 = 15000.300000000001),
+ * Adding decimal rupees in JavaScript can drift (0.1 + 0.2 = 0.30000000000000004),
  * so amounts are converted to whole paise as soon as they are read, summed as integers,
  * and only turned back into ₹ text for display.
  */

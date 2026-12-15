@@ -20,6 +20,7 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "eval": "tsx scripts/eval.ts",
+    "smoke": "tsx scripts/smoke.ts",
     "generate-data": "tsx scripts/generate-sample-data.ts",
     "inspect": "npx @modelcontextprotocol/inspector node dist/server.js"
   },
