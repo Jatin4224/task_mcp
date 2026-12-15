@@ -410,6 +410,25 @@ describe('parseDocx heading levels', () => {
     ]);
   });
 
+  it('ING-1: Heading 1 sections with several Heading 2 subsections (no title) split at Heading 1', async () => {
+    const sections = await parseDocxLines('heading1-with-2s.docx', [
+      [1, '1. Purpose'],
+      [null, 'Why this exists.'],
+      [1, '2. Charges'],
+      [2, '2.1 City'],
+      [null, 'Free within city limits.'],
+      [2, '2.2 Outside'],
+      [null, 'Charged per km.'],
+      [1, '3. Contact'],
+      [null, 'Call the branch.'],
+    ]);
+    expect(sections.map((s) => [s.section, s.text])).toEqual([
+      ['1. Purpose', 'Why this exists.'],
+      ['2. Charges', '2.1 City\nFree within city limits.\n2.2 Outside\nCharged per km.'],
+      ['3. Contact', 'Call the branch.'],
+    ]);
+  });
+
   it('ING-1: with only a title heading, the text is kept under "Introduction"', async () => {
     const sections = await parseDocxLines('title-only.docx', [
       [1, 'Notes'],

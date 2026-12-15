@@ -17,8 +17,9 @@
  * - Text before the first heading is kept under "Page N".
  *
  * Word headings (mammoth turns Word "Heading 1/2/3" styles into h1/h2/h3):
- * - The section level is picked per file: h2 if there are 2 or more h2 (an h1 is then the
- *   title), else h1 if 2 or more h1, else h3 if 2 or more h3, else h2.
+ * - The section level is picked per file: the highest heading level used 2 or more times
+ *   (h1, then h2, then h3), else h2. A single h1 above h2 sections is then the title, and
+ *   h2 subsections under h1 sections stay inside their section.
  * - A deeper heading (e.g. h3 under h2 sections) stays inside its section as a line of text.
  * - A higher heading before the first section is the title and is left out; after it, it
  *   starts a section too.
@@ -288,11 +289,11 @@ function htmlHeadingLevel(element: HTMLElement): number | null {
 }
 
 /**
- * Which heading level starts a section in one Word file: h2 if it has 2 or more h2 (any h1
- * is then the title), else h1 if 2 or more h1, else h3 if 2 or more h3, else h2.
+ * Which heading level starts a section in one Word file: the highest level used 2 or more
+ * times (h1, then h2, then h3), else h2. A lone h1 above h2 sections is the title.
  */
 function docxSectionLevel(headingLevels: readonly (number | null)[]): number {
-  for (const level of [2, 1, 3]) {
+  for (const level of [1, 2, 3]) {
     if (headingLevels.filter((l) => l === level).length >= 2) return level;
   }
   return 2;
