@@ -18,6 +18,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { DataError, NotFoundError, ValidationError } from '../src/lib/errors.js';
 import { PROJECT_ROOT } from '../src/lib/paths.js';
 import {
+  CONFIRM_MISMATCH_MESSAGE,
   confirmationToken,
   createFollowUp,
   type FollowUpPreview,
@@ -185,7 +186,7 @@ describe('confirm', () => {
   });
 
   it('E4: a made-up token is refused; nothing saved', async () => {
-    await expect(confirm(E1, 'abc')).rejects.toThrow(/details changed since the preview/);
+    await expect(confirm(E1, 'abc')).rejects.toThrow(new ValidationError(CONFIRM_MISMATCH_MESSAGE));
     expect(await exists(paths.followUpsFile)).toBe(false);
   });
 
@@ -193,11 +194,7 @@ describe('confirm', () => {
     const { confirmation_token } = await preview();
     await expect(
       confirm({ ...E1, note: 'Call about something else' }, confirmation_token),
-    ).rejects.toThrow(
-      new ValidationError(
-        'The details changed since the preview (or the token is wrong). Nothing was saved. Please preview again.',
-      ),
-    );
+    ).rejects.toThrow(new ValidationError(CONFIRM_MISMATCH_MESSAGE));
     await expect(confirm({ ...E1, due_date: '2026-12-16' }, confirmation_token)).rejects.toThrow(
       ValidationError,
     );
@@ -205,6 +202,24 @@ describe('confirm', () => {
       ValidationError,
     );
     expect(await exists(paths.followUpsFile)).toBe(false);
+  });
+
+  it('E5: a slightly reworded note is refused; the message says what must match', async () => {
+    const { confirmation_token } = await preview();
+    await expect(
+      confirm({ ...E1, note: 'Call about ₹25,000 overdue.' }, confirmation_token),
+    ).rejects.toThrow(new ValidationError(CONFIRM_MISMATCH_MESSAGE));
+    expect(await exists(paths.followUpsFile)).toBe(false);
+  });
+
+  it('E4/E5: the refusal is plain and says the details must be exactly as previewed', () => {
+    expect(CONFIRM_MISMATCH_MESSAGE).toMatch(/^Nothing was saved/);
+    expect(CONFIRM_MISMATCH_MESSAGE).toContain(
+      'The customer, note and due date must be exactly as in the preview (the note word for word)',
+    );
+    expect(CONFIRM_MISMATCH_MESSAGE).toContain(
+      'Please preview again with the details you want to save.',
+    );
   });
 
   it('a token from another company does not match', async () => {
@@ -230,9 +245,7 @@ describe('confirm', () => {
     await writeFile(paths.customersCsv, changed);
 
     await expect(confirm(E1, confirmation_token)).rejects.toThrow(
-      new ValidationError(
-        'The details changed since the preview (or the token is wrong). Nothing was saved. Please preview again.',
-      ),
+      new ValidationError(CONFIRM_MISMATCH_MESSAGE),
     );
     expect(await exists(paths.followUpsFile)).toBe(false);
     // A fresh preview shows the new salesperson and can be confirmed.
