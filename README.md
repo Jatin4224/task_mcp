@@ -183,6 +183,7 @@ docs/                  PRD, DECISIONS, TEST_CASES, TECH_STACK, DEMO_SCRIPT, ADR 
 
 - [NOTES.md](NOTES.md): chunking, embeddings and vector-store choices, eval results, what was skipped, what's next, known limitations
 - [ADR 0001](docs/adr/0001-local-only-retrieval-stack.md): why LanceDB + local MiniLM instead of Neon/Pinecone + hosted embeddings
+- [docs/TECH_STACK.md](docs/TECH_STACK.md): every package, its version and why it was chosen
 - [docs/DECISIONS.md](docs/DECISIONS.md) (every decision), [docs/PRD.md](docs/PRD.md), [docs/TEST_CASES.md](docs/TEST_CASES.md), [GLOSSARY.md](GLOSSARY.md)
 
 ## How this was built
