@@ -86,7 +86,7 @@ export function registerCreateFollowUp(server: McpServer, ctx: ToolContext): voi
     {
       title: 'Create a follow-up (preview, then confirm)',
       description: [
-        `Create a follow-up task to contact one of ${ctx.companyName}'s customers (any customer, overdue or not) by a due date. It is assigned automatically to that customer's salesperson.`,
+        `Create a follow-up to contact one of ${ctx.companyName}'s customers (any customer, overdue or not) by a due date. It is assigned automatically to that customer's salesperson.`,
         'Two steps: ALWAYS call first WITHOUT confirm to get a preview (nothing is saved). Show the preview to the owner, including the due date with its weekday and who it is assigned to, and ask for an explicit yes.',
         'Only after the owner agrees, call again with the SAME customer, note and due_date plus confirm: true and the returned confirmation_token. If the owner says no or wants changes, do not confirm; preview again with the new details instead.',
         'Confirming the same preview twice never creates a duplicate (status already_saved). due_date must be YYYY-MM-DD, today or later.',

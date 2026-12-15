@@ -7,12 +7,16 @@
  *    details, then append the record to followups.json (atomic write). The token is stored on the
  *    record, so confirming the same Preview twice returns the saved record instead of a duplicate.
  *
- * The token is a SHA-256 of {company, customer, note, due_date}: stateless, no expiry (Q30); a
- * stale Preview is caught because the due date is checked against the As-of date again.
+ * The token is a SHA-256 of {company, customer, note, due_date, assigned_to}: stateless, no
+ * secret, no expiry (Q30). Every detail the Preview showed is in the hash, so if the customer's
+ * salesperson changes in customers.csv between preview and confirm, the confirm is refused as
+ * "details changed". A stale Preview is also caught because the due date is checked against the
+ * As-of date again.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { z } from 'zod';
 import { formatDisplayDate, isValidIsoDate } from '../lib/dates.js';
 import { DataError, ValidationError } from '../lib/errors.js';
 import { log } from '../lib/log.js';
@@ -63,24 +67,39 @@ export interface FollowUpSaved {
   message: string;
 }
 
+/** Shape check for a stored record before it is returned to the owner as "already saved". */
+const followUpRecordSchema = z.object({
+  id: z.string(),
+  company_id: z.string(),
+  customer: z.string(),
+  assigned_to: z.string(),
+  note: z.string(),
+  due_date: z.string(),
+  status: z.literal('open'),
+  created_at: z.string(),
+  confirmation_token: z.string(),
+});
+
 export const NOTE_MIN_LENGTH = 3;
 export const NOTE_MAX_LENGTH = 500;
 
 export const PREVIEW_MESSAGE =
   'Nothing has been saved yet. Show this preview to the owner and ask for an explicit yes; then call again with confirm: true and this confirmation_token.';
 
-/** SHA-256 (hex) of the exact details a Preview showed. Key order is fixed. */
+/** SHA-256 (hex) of the exact details a Preview showed, assignee included. Key order is fixed. */
 export function confirmationToken(fields: {
   company: string;
   customer: string;
   note: string;
   due_date: string;
+  assigned_to: string;
 }): string {
   const normalised = JSON.stringify({
     company: fields.company,
     customer: fields.customer,
     note: fields.note,
     due_date: fields.due_date,
+    assigned_to: fields.assigned_to,
   });
   return createHash('sha256').update(normalised, 'utf8').digest('hex');
 }
@@ -148,7 +167,13 @@ export async function createFollowUp(
   const customer = findCustomer(customers, request.customer);
 
   const company = paths.companyId;
-  const token = confirmationToken({ company, customer: customer.name, note, due_date: dueDate });
+  const token = confirmationToken({
+    company,
+    customer: customer.name,
+    note,
+    due_date: dueDate,
+    assigned_to: customer.salesperson,
+  });
   const dueDateDisplay = formatDisplayDate(dueDate);
 
   if (!confirming) {
@@ -178,17 +203,26 @@ export async function createFollowUp(
   return withFileLock(paths.followUpsFile, async () => {
     const records = await readRawFollowUps(paths);
     const existing = records.find(
-      (record): record is FollowUpRecord =>
+      (record) =>
         typeof record === 'object' &&
         record !== null &&
         (record as { confirmation_token?: unknown }).confirmation_token === token,
     );
     if (existing) {
+      const checked = followUpRecordSchema.safeParse(existing);
+      if (!checked.success) {
+        log.error('A saved follow-up matching this token is malformed; refusing to return it', {
+          issues: checked.error.issues.map((issue) => issue.path.join('.')),
+        });
+        throw new DataError(
+          'The saved follow-ups file has a damaged record, so nothing was saved. Fix or move that file, then try again.',
+        );
+      }
       return {
         status: 'already_saved',
         company,
         as_of: asOf,
-        follow_up: existing,
+        follow_up: checked.data,
         message: 'This follow-up was already saved from this preview; nothing new was added.',
       };
     }
@@ -237,7 +271,8 @@ async function readRawFollowUps(paths: CompanyPaths): Promise<unknown[]> {
 
   let parsed: unknown;
   try {
-    parsed = JSON.parse(text);
+    // Editors such as Notepad may save UTF-8 with a byte-order mark, which JSON.parse rejects.
+    parsed = JSON.parse(text.replace(/^\uFEFF/, ''));
   } catch {
     parsed = undefined;
   }
@@ -283,7 +318,12 @@ async function writeAtomically(file: string, records: unknown[]): Promise<void> 
   }
 }
 
-/** One queue per file: saves in this process run one at a time, so none is lost. */
+/**
+ * One queue per file: saves in this process run one at a time, so none is lost.
+ * The lock is in-process only: two server processes pointed at the same data folder could still
+ * race and one save could overwrite the other. That is acceptable for a single-owner local server
+ * (Claude Desktop starts one process); a shared deployment would need a file lock or a database.
+ */
 const queues = new Map<string, Promise<void>>();
 
 async function withFileLock<T>(file: string, work: () => Promise<T>): Promise<T> {

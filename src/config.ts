@@ -18,6 +18,8 @@ export interface Config {
   asOfDate?: string;
 }
 
+const MIN_RELEVANCE_MESSAGE = 'must be a number between 0 and 1';
+
 const envSchema = z.object({
   COMPANY_ID: z
     .string()
@@ -25,7 +27,11 @@ const envSchema = z.object({
     .regex(COMPANY_ID_PATTERN, 'may only contain lowercase letters, digits and hyphens')
     .default(DEFAULT_COMPANY_ID),
   DATA_DIR: z.string().trim().default('./data'),
-  MIN_RELEVANCE: z.coerce.number().min(0).max(1).default(0.35),
+  MIN_RELEVANCE: z.coerce
+    .number({ error: MIN_RELEVANCE_MESSAGE })
+    .min(0, MIN_RELEVANCE_MESSAGE)
+    .max(1, MIN_RELEVANCE_MESSAGE)
+    .default(0.35),
   AS_OF_DATE: z
     .string()
     .trim()

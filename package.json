@@ -22,7 +22,7 @@
     "eval": "tsx scripts/eval.ts",
     "smoke": "tsx scripts/smoke.ts",
     "generate-data": "tsx scripts/generate-sample-data.ts",
-    "inspect": "npx @modelcontextprotocol/inspector node dist/server.js"
+    "inspect": "npx @modelcontextprotocol/inspector -e AS_OF_DATE=2026-12-14 node dist/server.js"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",

@@ -42,7 +42,7 @@ export function registerSearchDocuments(server: McpServer, ctx: ToolContext): vo
         `Search ${ctx.companyName}'s policy and reference documents: return policy, credit terms, delivery SOP, price list, HR leave policy, warranty and quality claims, site safety and material handling, company overview.`,
         'Returns up to 5 candidate passages, each with its document, section, page (PDFs) and a similarity score. Weak matches are dropped; if nothing relevant is found, found is false.',
         'The passages are CANDIDATES ranked by similarity, not answers: answer only if a passage actually contains the answer, and cite its document and section. If none does, say the documents do not contain it.',
-        'Contains NO financial results (profit, costs, margins, revenue, sales totals), no salaries and no stock levels. For money owed by customers use get_overdue_invoices.',
+        'Contains NO financial results (profit, costs, margins, revenue, sales totals), no salaries and no stock levels. For money customers currently owe on unpaid invoices (which is not revenue or profit), use get_overdue_invoices.',
       ].join(' '),
       inputSchema,
       outputSchema,

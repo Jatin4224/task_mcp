@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { type Config, loadConfig, loadDotEnv } from '../config.js';
 import { AppError } from '../lib/errors.js';
 import { log } from '../lib/log.js';
+import { displayPath } from '../lib/paths.js';
 import { createLocalEmbedder, type Embedder } from '../services/embedder.js';
 import { type ChunkRecord, openVectorStore } from '../services/vectorStore.js';
 import { assertCompanyExists, companyPaths } from '../tenancy.js';
@@ -49,7 +50,7 @@ export async function runIngest(
     fileNames = (await readdir(paths.docsDir)).sort((a, b) => a.localeCompare(b));
   } catch {
     throw new AppError(
-      `No docs folder found for company "${config.companyId}". Put PDF and Word files in data/${config.companyId}/docs/.`,
+      `No docs folder found for company "${config.companyId}". Put PDF and Word files in ${displayPath(paths.docsDir)}.`,
       'NOT_FOUND',
     );
   }
@@ -83,7 +84,7 @@ export async function runIngest(
 
   if (chunks.length === 0) {
     throw new AppError(
-      `No readable documents found in data/${config.companyId}/docs/. Nothing was indexed.`,
+      `No readable documents found in ${displayPath(paths.docsDir)}. Nothing was indexed.`,
       'NOT_FOUND',
     );
   }

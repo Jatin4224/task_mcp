@@ -15,6 +15,14 @@ describe('serverInstructions', () => {
     expect(text).toMatch(/never present invoice totals as profit or revenue/i);
     expect(text).toMatch(/preview/i);
   });
+
+  it('grounding wording: keeps the Q49 candidate-passages rule and the do-not-know rules', () => {
+    expect(text).toContain(
+      'search_documents returns candidate passages: answer only from a passage that actually contains the answer; if none does, say the documents do not contain it.',
+    );
+    expect(text).toContain('never present invoice totals as profit or revenue');
+    expect(text).toContain('offer only help these tools can actually give');
+  });
 });
 
 describe('createServer', () => {

@@ -323,7 +323,11 @@ describe('JSON fallback store (Q37)', () => {
     const jsonReader = await openVectorStore(lanceBuilt, { forceJson: true });
     const fromJson = jsonReader.search(await queryVector('policy'), 5);
     await expect(fromJson).rejects.toBeInstanceOf(NotFoundError);
-    await expect(fromJson).rejects.toThrow(/built with LanceDB.*npm run ingest/);
+    await expect(fromJson).rejects.toThrow(
+      new NotFoundError(
+        'The document index was built with LanceDB, but the server is using the JSON fallback store. Run `npm run ingest` with the same FORCE_JSON_STORE setting the server uses (FORCE_JSON_STORE=1 for the JSON store), then try again.',
+      ),
+    );
 
     const jsonBuilt = freshCompany();
     await (await openVectorStore(jsonBuilt, { forceJson: true })).replaceAll(
@@ -332,7 +336,9 @@ describe('JSON fallback store (Q37)', () => {
     const lanceReader = await openVectorStore(jsonBuilt);
     const fromLance = lanceReader.search(await queryVector('policy'), 5);
     await expect(fromLance).rejects.toBeInstanceOf(NotFoundError);
-    await expect(fromLance).rejects.toThrow(/built with the JSON fallback store.*npm run ingest/);
+    await expect(fromLance).rejects.toThrow(
+      /built with the JSON fallback store, but the server is using LanceDB\. Run `npm run ingest` with the same FORCE_JSON_STORE setting/,
+    );
   });
 
   it('a damaged vectors.json gives a DataError telling the owner to re-run ingest', async () => {

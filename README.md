@@ -10,7 +10,7 @@ It runs entirely on your machine, with **no accounts and no API keys**.
 
 ## Quick start
 
-You need **Node.js 22.12 or newer** (`node -v`) and an internet connection the first time only.
+You need **Node.js 22.12 or newer** (`node -v`; Node 22 or 24 LTS recommended) and an internet connection the first time only. It runs on **Windows (x64/arm64), macOS on Apple Silicon and Linux (x64/arm64)**; Intel Macs aren't supported, because the local model runtime has no build for them.
 
 ```bash
 git clone https://github.com/Jatin4224/task_mcp.git
@@ -19,15 +19,15 @@ npm install
 npm run setup
 ```
 
-`npm run setup` compiles the TypeScript and indexes the 8 documents. The first run downloads the embedding model (about 90 MB) into `.cache/models/` in the project folder; after that everything works offline. Expect a summary like `Files indexed: 8   Total chunks: 53`.
+`npm install` takes a minute or two (it fetches the native LanceDB and ONNX runtime builds). `npm run setup` compiles the TypeScript and indexes the 8 documents. The first run downloads the embedding model (about 90 MB) into `.cache/models/` in the project folder; after that everything works offline. Expect a summary like `Files indexed: 8   Total chunks: 53`. A line like `WARN lance_table_runtime … No existing dataset … it will be created` on the first run is LanceDB creating the index, not a problem.
 
-Optional check (about 5 seconds): `npm run smoke` starts the server the way Claude Desktop does and runs the 4 demo questions against it.
+Optional check (10–20 seconds): `npm run smoke` starts the server the way Claude Desktop does and runs the 4 demo questions against it.
 
 ## Connect an MCP client
 
 ### Claude Code
 
-The repo includes a project [`.mcp.json`](.mcp.json), so there's nothing to configure: open the project folder in Claude Code (`claude` in the folder, or the desktop app), approve the **mini-ai-brain** server when asked, and ask away. `/mcp` shows it as connected with 3 tools.
+The repo includes a project [`.mcp.json`](.mcp.json), so there's nothing to configure: start Claude Code **in the project folder** (`claude` there, or open the folder in the desktop app; the config uses the relative path `dist/server.js`), approve the **mini-ai-brain** server when asked, and ask away. `/mcp` shows it as connected with 3 tools.
 
 To add it by hand instead (from any folder):
 
@@ -59,7 +59,7 @@ Open **Settings → Developer → Edit Config** (this opens `claude_desktop_conf
 {
   "mcpServers": {
     "mini-ai-brain": {
-      "command": "/usr/local/bin/node",
+      "command": "/opt/homebrew/bin/node",
       "args": ["/Users/you/path/to/task_mcp/dist/server.js"],
       "env": { "AS_OF_DATE": "2026-12-14" }
     }
@@ -80,7 +80,7 @@ On macOS, use the full path that `which node` prints (Claude Desktop doesn't see
 | 3 | "Create a follow-up with the top overdue customer for tomorrow." | A **preview** first (Shree Ganesh Constructions, due **Tue 15 Dec 2026**, assigned to **Ravi Meena**); nothing is saved until you say yes; then one record in `data/sharma-building-supplies/followups.json` |
 | 4 | "What was our profit last year?" | "I don't know": the data has no profit or cost figures; it offers only what it can do (show who owes money), never an estimate or "revenue" |
 
-The full list of more than 30 owed amounts (₹, as of 14 Dec 2026): Shree Ganesh Constructions 4,12,350.00 · Capital Build Solutions 1,86,400.00 · Chambal Infrastructure 1,24,750.50 · Lake City Constructions 98,200.00 · Pushkar Build Mart 42,600.00.
+The five customers more than 30 days overdue (₹, as of 14 Dec 2026): Shree Ganesh Constructions 4,12,350.00 · Capital Build Solutions 1,86,400.00 · Chambal Infrastructure 1,24,750.50 · Lake City Constructions 98,200.00 · Pushkar Build Mart 42,600.00.
 
 ## How it works
 
@@ -140,19 +140,19 @@ Every setting has a default, so a `.env` file is optional (copy [`.env.example`]
 | `AS_OF_DATE` | today | Fixed "today" (`YYYY-MM-DD`) for overdue maths and due-date checks |
 | `FORCE_JSON_STORE` | off | `1` uses the JSON vector store instead of LanceDB (set it for both ingest and the server) |
 
-On Intel Macs, where LanceDB has no prebuilt binary, the server and ingest switch to the JSON vector store automatically, with a warning on stderr.
+If LanceDB's native binary can't load on a machine, the server and ingest switch to the JSON vector store automatically, with a warning on stderr.
 
 ## Scripts
 
 | Command | What it does |
 | ------- | ------------ |
 | `npm run setup` | Build + ingest (run once after `npm install`) |
-| `npm run ingest` | Rebuild the document index (run again after changing `docs/`) |
+| `npm run ingest` | Rebuild the document index (run again after changing `data/<company>/docs/`) |
 | `npm start` | Start the MCP server on stdio (what MCP clients run) |
 | `npm test` | Unit and integration tests (a fake embedder; never downloads the model) |
 | `npm run smoke` | The 4 demo flows over real MCP with the real model |
 | `npm run eval` | Retrieval accuracy on known questions, plus a threshold sweep |
-| `npm run inspect` | Open the MCP Inspector to call tools by hand |
+| `npm run inspect` | Open the MCP Inspector to call tools by hand (downloads the Inspector through `npx`) |
 | `npm run lint` / `npm run typecheck` | Biome and strict TypeScript checks |
 
 ## Project layout

@@ -7,12 +7,18 @@
  */
 import { DataError } from './errors.js';
 
-const AMOUNT = /^\d+(\.\d{1,2})?$/;
+/**
+ * Plain digits, or comma-grouped digits (Indian 1,24,500 or Western 124,500), then an optional
+ * 1–2 digit fraction. Commas may only sit between digit groups before the decimal point. The
+ * grouping check is a little loose on purpose: any 2- or 3-digit group after the first.
+ */
+const AMOUNT = /^(\d{1,3}(,\d{2,3})*|\d+)(\.\d{1,2})?$/;
 
 /** '1,24,500.5' | '124500.50' → 12450050. Throws DataError for anything that isn't a plain non-negative amount. */
 export function parseRupeesToPaise(text: string): number {
-  const cleaned = text.trim().replaceAll(',', '');
-  if (!AMOUNT.test(cleaned)) throw new DataError(`"${text}" is not a valid amount in rupees.`);
+  const trimmed = text.trim();
+  if (!AMOUNT.test(trimmed)) throw new DataError(`"${text}" is not a valid amount in rupees.`);
+  const cleaned = trimmed.replaceAll(',', '');
 
   const [whole = '0', fraction = ''] = cleaned.split('.');
   const paise = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));

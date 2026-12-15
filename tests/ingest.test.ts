@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { formatSummary, type IngestSummary, runIngest } from '../src/ingest/index.js';
 import { AppError } from '../src/lib/errors.js';
+import { displayPath, PROJECT_ROOT } from '../src/lib/paths.js';
 import type { Embedder } from '../src/services/embedder.js';
 import { createFakeEmbedder } from '../src/services/fakeEmbedder.js';
 import { openVectorStore } from '../src/services/vectorStore.js';
@@ -134,7 +135,9 @@ describe('ingest skips what it cannot read', () => {
     const config = testConfig(dataDir, 'empty-co');
     const run = runIngest(config, { embedder: createFakeEmbedder() });
     await expect(run).rejects.toBeInstanceOf(AppError);
-    await expect(run).rejects.toThrow(/No readable documents/);
+    await expect(run).rejects.toThrow(
+      `No readable documents found in ${companyPaths(config).docsDir}. Nothing was indexed.`,
+    );
     expect(await (await openVectorStore(companyPaths(config))).count()).toBe(0);
   });
 
@@ -142,7 +145,19 @@ describe('ingest skips what it cannot read', () => {
     await mkdir(join(dataDir, 'no-docs-co'));
     const run = runIngest(testConfig(dataDir, 'no-docs-co'), { embedder: createFakeEmbedder() });
     await expect(run).rejects.toBeInstanceOf(AppError);
-    await expect(run).rejects.toThrow('data/no-docs-co/docs/');
+    // The real folder (here a temp folder outside the project), not a hard-coded data/... path.
+    await expect(run).rejects.toThrow(
+      `Put PDF and Word files in ${join(dataDir, 'no-docs-co', 'docs')}.`,
+    );
+  });
+
+  it('ingest error messages use the real folder: relative inside the project, else absolute', () => {
+    expect(displayPath(join(PROJECT_ROOT, 'data', 'acme', 'docs'))).toBe(
+      join('data', 'acme', 'docs'),
+    );
+    const outside = join(dataDir, 'acme', 'docs');
+    expect(displayPath(outside)).toBe(outside);
+    expect(displayPath(PROJECT_ROOT)).toBe(PROJECT_ROOT);
   });
 
   it('an unknown company is an AppError, not a crash', async () => {

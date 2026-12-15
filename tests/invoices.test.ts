@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NotFoundError, ValidationError } from '../src/lib/errors.js';
+import { parseRupeesToPaise, sumPaise } from '../src/lib/money.js';
 import { PROJECT_ROOT } from '../src/lib/paths.js';
 import { loadCustomers } from '../src/services/customers.js';
 import {
@@ -230,7 +231,9 @@ describe('get_overdue_invoices on the fixture (TEST_CASES §D)', () => {
     const report = await getOverdueReport(paths, AS_OF, 30);
     expect(report.skipped_rows).toBe(6);
     expect(report.grand_total).toBe('₹25,000.00');
-    expect(report.message).toMatch(/6 row\(s\) in the records could not be read/);
+    expect(report.message).toBe(
+      '6 row(s) in the customer/invoice files were skipped (unreadable or duplicate) and left out of the totals.',
+    );
   });
 
   it('D13: paid is read case- and space-insensitively', async () => {
@@ -312,6 +315,16 @@ describe('real sample data (data/sharma-building-supplies)', () => {
     expect(report.customers[0]?.salesperson).toBe('Ravi Meena');
     expect(report.customers[0]?.invoices).toHaveLength(3);
     expect(report.skipped_rows).toBe(0);
+  });
+
+  it('grand-total check: grand total = sum of customer totals = sum of invoice lines', async () => {
+    const report = await getOverdueReport(realPaths, AS_OF, 0);
+    const paise = (inr: string) => parseRupeesToPaise(inr.replace('₹', ''));
+    const grand = paise(report.grand_total);
+    expect(sumPaise(report.customers.map((c) => paise(c.total_overdue)))).toBe(grand);
+    const lines = report.customers.flatMap((c) => c.invoices);
+    expect(lines).toHaveLength(report.invoice_count);
+    expect(sumPaise(lines.map((line) => paise(line.amount)))).toBe(grand);
   });
 
   it('the invoice due exactly on 2026-12-14 is not overdue, even with min 0', async () => {

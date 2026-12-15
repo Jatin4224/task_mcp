@@ -202,8 +202,12 @@ export function computeOverdue(args: {
       groups.set(key, group);
     }
     group.lines.push({ invoice, daysOverdue });
-    group.totalPaise += invoice.amountPaise;
     group.maxDaysOverdue = Math.max(group.maxDaysOverdue, daysOverdue);
+  }
+  // Each customer's total comes from its own lines, after grouping, so the cross-check below
+  // compares two independent sums: per customer (grouped lines) and over every kept invoice.
+  for (const group of groups.values()) {
+    group.totalPaise = sumPaise(group.lines.map(({ invoice }) => invoice.amountPaise));
   }
 
   const sorted = [...groups.values()].sort(
@@ -224,7 +228,7 @@ export function computeOverdue(args: {
   const grandTotalPaise = sumPaise(sorted.map((group) => group.totalPaise));
   const invoiceTotalPaise = sumPaise(kept.map((invoice) => invoice.amountPaise));
   if (grandTotalPaise !== invoiceTotalPaise) {
-    // Should be impossible; refuse to report a total that doesn't add up.
+    // Fires if grouping ever drops or repeats an invoice; refuse to report a total that doesn't add up.
     throw new Error(
       `Overdue grand total mismatch: customers ${grandTotalPaise} vs invoices ${invoiceTotalPaise} paise`,
     );
@@ -271,7 +275,7 @@ export function computeOverdue(args: {
   }
   if (skippedRows > 0) {
     notes.push(
-      `${skippedRows} row(s) in the records could not be read and were left out of these totals.`,
+      `${skippedRows} row(s) in the customer/invoice files were skipped (unreadable or duplicate) and left out of the totals.`,
     );
   }
   if (notes.length > 0) report.message = notes.join(' ');

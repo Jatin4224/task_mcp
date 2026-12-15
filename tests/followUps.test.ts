@@ -98,6 +98,7 @@ describe('preview', () => {
         customer: 'Beta Builders',
         note: 'Call about ₹25,000 overdue',
         due_date: '2026-12-15',
+        assigned_to: 'Neha',
       }),
       message: PREVIEW_MESSAGE,
     });
@@ -212,8 +213,32 @@ describe('confirm', () => {
       customer: 'Beta Builders',
       note: E1.note,
       due_date: E1.due_date,
+      assigned_to: 'Neha',
     });
     await expect(confirm(E1, otherCompanyToken)).rejects.toThrow(ValidationError);
+  });
+
+  it('token covers the assignee: a salesperson change between preview and confirm is refused', async () => {
+    const { confirmation_token, will_save } = await preview();
+    expect(will_save.assigned_to).toBe('Neha');
+    const csv = await readFile(paths.customersCsv, 'utf8');
+    const changed = csv.replace(
+      'Beta Builders,Delhi,500000,Neha,45',
+      'Beta Builders,Delhi,500000,Ravi,45',
+    );
+    expect(changed).not.toBe(csv);
+    await writeFile(paths.customersCsv, changed);
+
+    await expect(confirm(E1, confirmation_token)).rejects.toThrow(
+      new ValidationError(
+        'The details changed since the preview (or the token is wrong). Nothing was saved. Please preview again.',
+      ),
+    );
+    expect(await exists(paths.followUpsFile)).toBe(false);
+    // A fresh preview shows the new salesperson and can be confirmed.
+    const again = await preview();
+    expect(again.will_save.assigned_to).toBe('Ravi');
+    expect((await confirm(E1, again.confirmation_token)).follow_up.assigned_to).toBe('Ravi');
   });
 
   it('E19: confirming the same preview twice returns the same record; no duplicate', async () => {
@@ -307,6 +332,29 @@ describe('confirm', () => {
     await writeFile(paths.followUpsFile, '{"an":"object"}');
     await expect(confirm(E1, confirmation_token)).rejects.toThrow(DataError);
     expect(await readFile(paths.followUpsFile, 'utf8')).toBe('{"an":"object"}');
+  });
+
+  it('BOM in followups.json: a file saved with a UTF-8 byte-order mark is still read', async () => {
+    const older = [{ id: 'legacy-1', note: 'saved by Notepad' }];
+    await writeFile(paths.followUpsFile, `\uFEFF${JSON.stringify(older)}`, 'utf8');
+    expect(await readFollowUps(paths)).toEqual(older);
+    const saved = await confirm(E1, (await preview()).confirmation_token);
+    expect(saved.status).toBe('saved');
+    const all = JSON.parse(await readFile(paths.followUpsFile, 'utf8'));
+    expect(all).toEqual([older[0], saved.follow_up]);
+  });
+
+  it('malformed matched record: a damaged record with this token is refused, not returned', async () => {
+    const { confirmation_token } = await preview();
+    const damaged = [{ id: 7, confirmation_token, note: null }];
+    const text = JSON.stringify(damaged);
+    await writeFile(paths.followUpsFile, text);
+    await expect(confirm(E1, confirmation_token)).rejects.toThrow(
+      new DataError(
+        'The saved follow-ups file has a damaged record, so nothing was saved. Fix or move that file, then try again.',
+      ),
+    );
+    expect(await readFile(paths.followUpsFile, 'utf8')).toBe(text);
   });
 });
 

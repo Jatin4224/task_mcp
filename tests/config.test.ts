@@ -51,9 +51,15 @@ describe('loadConfig', () => {
     },
   );
 
-  it.each([['1.5'], ['-0.1'], ['abc']])('rejects MIN_RELEVANCE %j', (value) => {
-    expect(() => loadConfig({ MIN_RELEVANCE: value })).toThrow(ConfigError);
-  });
+  it.each([['1.5'], ['-0.1'], ['abc']])(
+    'config error message: rejects MIN_RELEVANCE %j plainly',
+    (value) => {
+      expect(() => loadConfig({ MIN_RELEVANCE: value })).toThrow(ConfigError);
+      expect(() => loadConfig({ MIN_RELEVANCE: value })).toThrow(
+        'Invalid settings: MIN_RELEVANCE must be a number between 0 and 1',
+      );
+    },
+  );
 
   it.each([['2026-02-30'], ['14-12-2026'], ['tomorrow']])('rejects AS_OF_DATE %j', (value) => {
     expect(() => loadConfig({ AS_OF_DATE: value })).toThrow(/AS_OF_DATE/);

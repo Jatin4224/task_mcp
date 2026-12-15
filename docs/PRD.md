@@ -69,7 +69,7 @@ The owner of Sharma Building Supplies (a distributor of cement, steel and tiles 
 - README (setup, Claude Desktop + Claude Code config, diagram, assumptions), NOTES.md and `.env.example`.
 - One ADR: [docs/adr/0001-local-only-retrieval-stack.md](adr/0001-local-only-retrieval-stack.md).
 - Repo hygiene: Biome lint, a GitHub Actions CI workflow (build + lint + test), MIT LICENSE, and a project `.mcp.json` for Claude Code (Q41–Q44).
-- Automatic JSON vector-store fallback when LanceDB can't load, e.g. on Intel Macs (Q37).
+- Automatic JSON vector-store fallback when LanceDB can't load (Q37). (Intel Macs turned out to be unsupported anyway: the model runtime has no build for them, Q60.)
 
 ### Nice to have (P1)
 
@@ -340,7 +340,7 @@ Call 2 (confirm: true, same fields + token) ──► re-validate ──► toke
    └─ yes → append to followups.json (atomic) → { status: "saved", follow_up: {...} }
 ```
 
-- `confirmation_token` = SHA-256 of the normalised `{company, customer, note, due_date}`. It is stateless, and it guarantees that **what gets saved is exactly what was previewed**.
+- `confirmation_token` = SHA-256 of the normalised `{company, customer, note, due_date, assigned_to}` (`assigned_to` added in review, Q59). It is stateless, and it guarantees that **what gets saved is exactly what was previewed**.
 - **No expiry (Q30).** A stale preview is caught by the past-date check.
 - **No duplicates (Q29).** The token is stored on the saved record. A second confirm with the same token returns the existing record instead of saving again, so one preview gives at most one follow-up.
 - **`assigned_to` (Q31)** is filled in automatically from the customer's salesperson in `customers.csv` and shown in the preview. It isn't a tool input.
@@ -364,7 +364,7 @@ Three layers, so the system doesn't guess:
 1. **Retrieval threshold**: weak matches are dropped, and the tool explicitly says "not found".
 2. **Tool descriptions** state what each tool does _not_ cover (profit, costs).
 3. **Server `instructions`** (sent to the client when it connects):
-   > "You answer questions for Sharma Building Supplies using only these tools. Always cite the document and section for policy answers. Use the totals the tools return; don't recalculate them. If the tools don't return the information (e.g. profit, costs, revenue, salaries, stock), say clearly that the data doesn't contain it. Don't estimate, and never present invoice totals as profit or revenue. After saying you don't know, offer only help these tools can actually give (for example: which customers currently owe money). Never save a follow-up without showing the preview and getting the user's explicit yes."
+   > "You answer questions for Sharma Building Supplies using only these tools. Always cite the document and section for policy answers. search_documents returns candidate passages: answer only from a passage that actually contains the answer; if none does, say the documents do not contain it. Use the totals the tools return; don't recalculate them. If the tools don't return the information (e.g. profit, costs, revenue, salaries, stock), say clearly that the data doesn't contain it. Don't estimate, and never present invoice totals as profit or revenue. After saying you don't know, offer only help these tools can actually give (for example: which customers currently owe money). Never save a follow-up without showing the preview and getting the user's explicit yes."
 
 **Expected profit answer (Q28):** _"I don't know. The company data doesn't include profit or cost figures. I can show you which customers currently owe you money, if that helps."_
 
@@ -424,7 +424,7 @@ No API keys are needed. Every setting has a default, so copying `.env` is option
 ### Project structure
 
 ```
-mini-ai-brain/
+task_mcp/
   src/
     server.ts                 # MCP server bootstrap, instructions, tool registration
     config.ts                 # env loading + validation (zod)
@@ -476,7 +476,7 @@ mini-ai-brain/
 2. **Setup in ≤ 5 commands:**
 
    ```
-   git clone <repo> && cd mini-ai-brain
+   git clone <repo> && cd task_mcp
    npm install
    npm run setup        # build + ingest (downloads the embedding model once)
    ```
