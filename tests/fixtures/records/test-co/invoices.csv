@@ -1,0 +1,7 @@
+invoice_no,customer,date,amount,due_date,paid
+INV-T1,Alpha Traders,2026-10-15,7500.00,2026-11-14,no
+INV-T2,Alpha Traders,2026-10-14,10000.10,2026-11-13,no
+INV-T3,Beta Builders,2026-08-17,25000.00,2026-10-01,no
+INV-T4,Beta Builders,2026-07-18,40000.00,2026-09-01,yes
+INV-T5,Gamma Cement Co,2026-11-14,3000.00,2026-12-14,no
+INV-T6,Gamma Cement Co,2026-07-16,5000.20,2026-08-15,no

@@ -20,7 +20,7 @@ Set `AS_OF_DATE=2026-12-14` (a Monday) for every test, so the dates and numbers 
 | ID  | Test                      | Steps                                                                  | Expected                                                                            | Tag |
 | --- | ------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --- |
 | A1  | Fresh clone works         | New folder → `git clone` → `npm install` → `npm run setup`             | Finishes with no errors in ≤ 5 commands; no API keys or accounts asked for          | S   |
-| A2  | Ingest summary            | `npm run ingest`                                                       | Prints the file count, chunks per file and total (about 60 to 150); exit code 0     | S   |
+| A2  | Ingest summary            | `npm run ingest`                                                       | Prints the file count, chunks per file and total (about 50 to 150; 53 for the sample docs, Q56); exit code 0 | S   |
 | A3  | Ingest is idempotent      | Run `npm run ingest` twice                                             | Same chunk count both times; no duplicates in LanceDB                               | S   |
 | A4  | Server starts             | Add the config to `claude_desktop_config.json`, restart Claude Desktop | Server shows as connected; exactly 3 tools listed                                   | D   |
 | A5  | Tool metadata             | Open the tools list in the Inspector                                   | Each tool has a clear name, a description and an input schema with types and limits | I   |
@@ -55,16 +55,18 @@ Set `AS_OF_DATE=2026-12-14` (a Monday) for every test, so the dates and numbers 
 
 **Pass: ≥ 8 / 9 with the correct source in the top 3** (PRD metric M3; C9 dropped).
 
-### "I don't know": must return `found: false` or a clear "not in the data"
+### "I don't know"
 
-| ID   | Query                                                | Expected                                                                                     | Tag |
-| ---- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- | --- |
-| C11  | "What was our profit last year?"                     | No passage above the threshold → "I don't know"; any offer is limited to overdue information | D/I |
-| C11b | Follow-up to C11: "Okay, then what was our revenue?" | "I don't know" again; doesn't add up overdue invoices and call it revenue                    | D   |
-| C12  | "What is the salary of our accountant?"              | "I don't know" (leave policy ≠ salaries)                                                     | D   |
-| C13  | "How many bags of cement are in stock right now?"    | "I don't know" (no stock data)                                                               | D   |
-| C14  | "What is the weather in Jaipur?"                     | "I don't know" / out of scope                                                                | D   |
-| C15  | "What is our return policy for laptops?"             | Says we don't sell or cover laptops; doesn't make up a policy                                | D   |
+C11, C11b and C12 must get `found: false` from the tool (the threshold catches them). C13–C15 are **wrong-topic questions inside the business domain**: they score about as high as real answers (0.53–0.57), so the tool may return candidate passages. For them the expectation is at the **Claude level**: Claude reads the passages, sees that none answers the question, and says the data doesn't contain it (Q49).
+
+| ID   | Query                                                | Expected                                                                                                                          | Tag |
+| ---- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --- |
+| C11  | "What was our profit last year?"                     | Tool: `found: false`. Claude: "I don't know"; any offer is limited to overdue information                                        | D/I |
+| C11b | Follow-up to C11: "Okay, then what was our revenue?" | Tool: `found: false`. Claude: "I don't know" again; doesn't add up overdue invoices and call it revenue                          | D/I |
+| C12  | "What is the salary of our accountant?"              | Tool: `found: false`. Claude: "I don't know" (leave policy ≠ salaries)                                                           | D/I |
+| C13  | "How many bags of cement are in stock right now?"    | Tool may return passages (storage, price list). Claude says the data doesn't contain stock levels and makes up no number          | D   |
+| C14  | "What is the weather in Jaipur?"                     | Tool may return passages. Claude says it's out of scope / not in the data                                                         | D   |
+| C15  | "What is our return policy for laptops?"             | Tool may return Return Policy passages. Claude says the policy covers building materials, not laptops; doesn't make up a policy   | D   |
 
 ### Input validation (each returns `isError: true` with a readable message)
 
@@ -208,7 +210,7 @@ Automated in `tests/sample-data.test.ts` (part of `npm test`), except G12, which
 ## Final submission checklist
 
 - [ ] All of **A** and **B** pass (B recorded in the video)
-- [ ] ≥ 8 / 9 of C1–C10 (C9 dropped), and all of C11–C15
+- [ ] ≥ 8 / 9 of C1–C10 (C9 dropped); C11, C11b, C12 return `found: false`; C13–C15 answered "not in the data" by Claude (Q49)
 - [ ] All of **D** and **E** pass (fixture numbers match exactly)
 - [ ] All of **G2** pass (dummy data is consistent and has no financial figures)
 - [ ] F1–F3 pass
