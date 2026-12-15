@@ -96,6 +96,7 @@ The generator libraries are **dev-only**: the generated files are committed, so 
 | `dev`           | `tsx src/server.ts`                                       | Local development without building                                                   |
 | `test`          | `vitest run`                                              | Unit tests                                                                           |
 | `lint`          | `biome check .`                                           | Lint + format check (CI runs it too)                                                 |
+| `format`        | `biome check --write .`                                   | Apply Biome's fixes and formatting                                                    |
 | `eval`          | `tsx scripts/eval.ts`                                     | Retrieval check (≥ 8/9 correct source in top 3; profit-type questions find nothing; threshold sweep) |
 | `smoke`         | `tsx scripts/smoke.ts`                                    | The 4 demo flows over real MCP (spawns `dist/server.js` from another folder) with the real model; local only |
 | `generate-data` | `tsx scripts/generate-sample-data.ts`                     | Recreates the dummy data (the output is already committed)                           |
@@ -119,8 +120,8 @@ All of them are validated by one zod schema at startup; a bad value stops the se
 ```
 fs.readdir(docs/)
   ├─ .pdf  → unpdf.extractText (per page) → heading rules → sections
-  └─ .docx → mammoth.convertToHtml → node-html-parser → h1–h3 sections
-→ chunker.ts (≤180 words, 30-word overlap, one chunk per price-list row)
+  └─ .docx → mammoth.convertToHtml → node-html-parser → h1–h3 sections (the level used for the numbered sections)
+→ chunker.ts (≤180 words, 30-word overlap; tables chunked like any section, Q51)
 → embedder.ts: transformers pipeline('feature-extraction', MiniLM, pooling:'mean', normalize:true)
 → vectorStore.ts: lancedb.connect(data/<co>/.lancedb) → createTable('doc_chunks', mode:'overwrite')
 ```
@@ -148,7 +149,7 @@ Claude Desktop ─stdio─► McpServer ─► zod parse input
 | Windows x64 / arm64                | ✅                                                                                                           |
 | macOS Apple Silicon (arm64)        | ✅                                                                                                           |
 | Linux x64 / arm64 (glibc and musl) | ✅                                                                                                           |
-| **macOS Intel (x64)**              | ❌ **No binary.** The server switches automatically to the JSON vector store, with a warning on stderr (Q37) |
+| **macOS Intel (x64)**              | ❌ **Not supported (Q60).** No LanceDB binary (the JSON store would cover that, Q37), but onnxruntime-node, which runs the model, has no Intel-Mac build either |
 
 **Claude Desktop on Windows:**
 

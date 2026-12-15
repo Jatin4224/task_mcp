@@ -15,6 +15,9 @@ import { registerSearchDocuments } from './tools/searchDocuments.js';
 export const SERVER_NAME = 'mini-ai-brain';
 export const SERVER_VERSION = '0.1.0';
 
+/** Pause between the end of the MCP handshake and the background model load. */
+const WARM_UP_DELAY_MS = 1000;
+
 /** Sent to the MCP client when it connects; the client's LLM follows these rules. */
 export function serverInstructions(companyName: string): string {
   return [
@@ -78,14 +81,20 @@ async function main(): Promise<void> {
 
   const embedder = createLocalEmbedder();
   const server = createServer(config, { embedder });
+  // Load the model in the background so the first question isn't slow. Importing the model
+  // library blocks the event loop for a moment, so it starts only after the client has finished
+  // the MCP handshake (its "initialized" notification), plus a short pause so the requests a
+  // client sends straight after (tools/list and similar) are answered first. A search that
+  // arrives sooner starts the same load itself and waits for it.
+  server.server.oninitialized = () => {
+    setTimeout(() => {
+      embedder.warmUp().catch(() => {
+        // Already logged by the embedder; a search will try loading again and report the problem.
+      });
+    }, WARM_UP_DELAY_MS).unref();
+  };
   await server.connect(new StdioServerTransport());
   log.info('Server ready', { company: config.companyId, asOf: config.asOfDate ?? 'today' });
-
-  // Load the model in the background so the first question isn't slow. Not awaited: the client's
-  // initialize is answered right away, and the first search simply waits for this same load.
-  embedder.warmUp().catch(() => {
-    // Already logged by the embedder; a search will try loading again and report the problem.
-  });
 }
 
 // Start only when run directly (node dist/server.js), not when imported by tests.

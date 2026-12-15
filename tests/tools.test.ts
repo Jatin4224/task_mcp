@@ -99,6 +99,51 @@ describe('tool list and metadata', () => {
     });
   });
 
+  it('A5: the published input schemas carry their limits', async () => {
+    const { tools } = await mcp.client.listTools();
+    const props = (name: string) =>
+      (tools.find((tool) => tool.name === name)?.inputSchema.properties ?? {}) as Record<
+        string,
+        Record<string, unknown>
+      >;
+    expect(props(SEARCH_DOCUMENTS).query).toMatchObject({
+      type: 'string',
+      minLength: 3,
+      maxLength: 500,
+    });
+    expect(props(GET_OVERDUE_INVOICES).min_days_overdue).toMatchObject({
+      type: 'integer',
+      minimum: 0,
+      maximum: 3650,
+    });
+    const followUp = props(CREATE_FOLLOW_UP);
+    expect(followUp.note).toMatchObject({ type: 'string', minLength: 3, maxLength: 500 });
+    expect(followUp.due_date).toMatchObject({ type: 'string', pattern: expect.any(String) });
+    expect(new RegExp(String(followUp.due_date?.pattern)).test('2026-12-15')).toBe(true);
+    expect(new RegExp(String(followUp.due_date?.pattern)).test('15-12-2026')).toBe(false);
+  });
+
+  it('grounding wording: search_documents says results are candidates and lists what it does not cover', async () => {
+    const { tools } = await mcp.client.listTools();
+    const description = tools.find((tool) => tool.name === SEARCH_DOCUMENTS)?.description ?? '';
+    expect(description).toMatch(/candidate passages/i);
+    expect(description).toMatch(/CANDIDATES ranked by similarity, not answers/);
+    for (const notCovered of ['profit', 'revenue', 'salaries', 'stock']) {
+      expect(description, notCovered).toContain(notCovered);
+    }
+    expect(description).toContain('Contains NO financial results');
+    expect(description).toContain(
+      'For money customers currently owe on unpaid invoices (which is not revenue or profit), use get_overdue_invoices.',
+    );
+  });
+
+  it('glossary wording: create_follow_up never calls a Follow-up a "task"', async () => {
+    const { tools } = await mcp.client.listTools();
+    const tool = tools.find((t) => t.name === CREATE_FOLLOW_UP);
+    expect(`${tool?.title} ${tool?.description}`).not.toMatch(/\btasks?\b/i);
+    expect(tool?.description).toMatch(/^Create a follow-up to contact/);
+  });
+
   it('E22: create_follow_up has no assigned_to input', async () => {
     const { tools } = await mcp.client.listTools();
     const tool = tools.find((t) => t.name === CREATE_FOLLOW_UP);

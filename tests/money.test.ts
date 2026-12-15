@@ -10,12 +10,24 @@ describe('parseRupeesToPaise', () => {
     ['25000', 2500000],
     ['0.05', 5],
     [' 1,24,500.50 ', 12450050],
+    ['124500.50', 12450050],
+    ['124,500.50', 12450050],
+    ['1,00,000', 10000000],
+    ['10,00,000', 100000000],
+    ['1,000,000.5', 100000050],
   ])('%j → %i paise', (text, paise) => {
     expect(parseRupeesToPaise(text)).toBe(paise);
   });
 
   it.each([['abc'], [''], ['-100'], ['12.345'], ['1e5'], ['₹100'], ['10.']])(
     'rejects %j (D12: bad CSV amounts)',
+    (text) => {
+      expect(() => parseRupeesToPaise(text)).toThrow(DataError);
+    },
+  );
+
+  it.each([['1,0.5,0'], ['1,,0'], [',5'], ['5,'], ['1,00.5,0'], ['1,0'], ['12.3,4'], ['1,00.']])(
+    'amount parsing: rejects %j (commas only between digit groups before the decimal point)',
     (text) => {
       expect(() => parseRupeesToPaise(text)).toThrow(DataError);
     },

@@ -4,7 +4,7 @@ MCP server (TypeScript, stdio) that lets the owner of a fictional company, Sharm
 
 ## Sources of truth
 
-- `docs/DECISIONS.md`: every agreed decision (F1–F13, Q1–Q48). It overrides every other doc. Read it before changing behaviour, scope or data.
+- `docs/DECISIONS.md`: every agreed decision (F1–F13, Q1–Q61). It overrides every other doc. Read it before changing behaviour, scope or data.
 - `docs/PRD.md`: tool specs (inputs, validation, outputs, flows), ingest rules, risks. Read it before building or changing a tool or the ingest pipeline.
 - `docs/TEST_CASES.md`: acceptance cases by ID (A1…H9). Read it before writing tests; put the case ID in the test name.
 - `docs/TECH_STACK.md`: packages, versions, platform notes. Read it before adding or upgrading a dependency.

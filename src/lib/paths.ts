@@ -1,4 +1,4 @@
-import { dirname, resolve } from 'node:path';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -8,3 +8,9 @@ import { fileURLToPath } from 'node:url';
  * own folder, so the current directory is not the project.
  */
 export const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+/** A path for messages: relative to the project folder when inside it (data/x/docs), else absolute. */
+export function displayPath(path: string): string {
+  const fromRoot = relative(PROJECT_ROOT, path);
+  return fromRoot !== '' && !fromRoot.startsWith('..') && !isAbsolute(fromRoot) ? fromRoot : path;
+}

@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import type { FeatureExtractionPipeline } from '@huggingface/transformers';
-import { NotFoundError } from '../lib/errors.js';
+import { ConfigError, NotFoundError } from '../lib/errors.js';
 import { log } from '../lib/log.js';
 import { PROJECT_ROOT } from '../lib/paths.js';
 
@@ -35,7 +35,21 @@ async function loadModel(): Promise<FeatureExtractionPipeline> {
   const started = Date.now();
   // Imported lazily so the server starts fast and tests that use the fake embedder never load
   // the ONNX runtime.
-  const { env, LogLevel, pipeline } = await import('@huggingface/transformers');
+  let transformers: typeof import('@huggingface/transformers');
+  try {
+    transformers = await import('@huggingface/transformers');
+  } catch (error) {
+    // Usually the ONNX runtime has no native build for this machine (e.g. Intel Macs).
+    log.error('Could not load the model runtime (@huggingface/transformers / onnxruntime-node)', {
+      platform: `${process.platform}-${process.arch}`,
+      reason: error instanceof Error ? error.message : String(error),
+    });
+    throw new ConfigError(
+      `The local search model can't run on this machine (${process.platform}-${process.arch}): its ` +
+        'runtime has builds for Windows (x64/arm64), macOS on Apple Silicon and Linux (x64/arm64) only.',
+    );
+  }
+  const { env, LogLevel, pipeline } = transformers;
   env.cacheDir = MODEL_CACHE_DIR;
   // The library prints info/debug messages with console.log, i.e. on stdout, which is the MCP
   // channel. WARNING and above go to stderr, so never go below WARNING.

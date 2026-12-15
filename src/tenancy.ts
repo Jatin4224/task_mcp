@@ -15,7 +15,7 @@ export interface CompanyPaths {
   invoicesCsv: string;
   followUpsFile: string;
   lanceDir: string;
-  /** Used only when LanceDB can't load (e.g. Intel Macs). */
+  /** Used only when LanceDB can't load, or when FORCE_JSON_STORE=1. */
   jsonVectorFile: string;
 }
 

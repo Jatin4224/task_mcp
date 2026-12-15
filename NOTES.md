@@ -23,13 +23,13 @@ Only the PDF and Word documents go into vector search (F8). The CSVs are read di
 
 ### Embeddings
 
-`Xenova/all-MiniLM-L6-v2` through `@huggingface/transformers`, running locally (Q4): 384 dimensions, mean pooling, normalised. It's free, needs no key and is fast (a query embeds in a few milliseconds once loaded). The fp32 model is about 90 MB, downloaded once into the git-ignored `.cache/models/` during `npm run setup` (Q53, Q58). The server starts loading it in the background at startup, so the first question isn't slow, and the MCP handshake never waits for it.
+`Xenova/all-MiniLM-L6-v2` through `@huggingface/transformers`, running locally (Q4): 384 dimensions, mean pooling, normalised. It's free, needs no key and is fast (a query embeds in a few milliseconds once loaded). The fp32 model is about 90 MB, downloaded once into the git-ignored `.cache/models/` during `npm run setup` (Q53, Q58). The server starts loading it in the background about a second after the client finishes connecting, so the first question isn't slow and the MCP handshake never waits for it (measured: initialize answers as fast as with no warm-up at all).
 
 ### Vector store
 
 **LanceDB**, embedded and file-based, one folder per company (`data/<company>/.lancedb`), with every query filtered on `company_id` (F4, TEN-4). It needs no account, server or Docker: the reviewer runs `npm install` and it works. Neon (Postgres + pgvector) is the better production shape but would need an account or Docker; Pinecone needs a key and is overkill for 53 chunks. See [ADR 0001](docs/adr/0001-local-only-retrieval-stack.md).
 
-A **JSON vector store** sits behind the same interface as an automatic fallback when LanceDB's native binary can't load (Intel Macs have none, Q37). `FORCE_JSON_STORE=1` forces it for testing.
+A **JSON vector store** sits behind the same interface as an automatic fallback when LanceDB's native binary can't load (Q37). `FORCE_JSON_STORE=1` forces it for testing.
 
 ### "I don't know"
 
@@ -43,12 +43,15 @@ The threshold handles clearly unrelated questions. It **can't** handle wrong-top
 
 ### Safe follow-ups
 
-`create_follow_up` is two calls. The first returns a **preview** (customer, note, due date with its weekday, and `assigned_to` = the customer's salesperson from `customers.csv`) plus a `confirmation_token`, and writes nothing. The second needs `confirm: true` and that token. The token is a SHA-256 of the normalised company, customer, note and due date, so:
+`create_follow_up` is two calls. The first returns a **preview** (customer, note, due date with its weekday, and `assigned_to` = the customer's salesperson from `customers.csv`) plus a `confirmation_token`, and writes nothing. The second needs `confirm: true` and that token. The token is a SHA-256 of the normalised company, customer, note, due date and assignee, so:
 
 - saving is impossible without a preview call;
 - if any detail changed since the preview, the token no longer matches and the save is refused;
 - the token is stored on the saved record, so confirming the same preview twice returns `already_saved` instead of a duplicate;
-- there's no expiry, but the past-date check runs again on confirm, so a stale preview is caught.
+- there's no expiry, but the past-date check runs again on confirm, so a stale preview is caught;
+- the assignee is part of the token too, so if the customer's salesperson changes between preview and confirm, the save is refused (Q59).
+
+The token is a plain hash with no server secret (stateless by design, Q30). It protects against Claude skipping the preview or changing details by mistake, which is the real risk here; a client that computes the hash itself could skip the preview. A keyed hash (HMAC) with a per-company secret would close that if the server were ever exposed to untrusted clients.
 
 `followups.json` is written to a temp file and renamed into place, so a crash can't leave a half-written file; saves in one process are serialised.
 
@@ -102,7 +105,7 @@ C3 misses because "cement" in the question pulls towards the Warranty's cement s
 - **English only.** MiniLM is an English model; Hindi or Hinglish questions retrieve poorly (Q45).
 - **Wrong-topic questions rely on Claude.** Stock, weather or laptop questions return candidate passages above the threshold; the tool description and server instructions make Claude say the data doesn't contain the answer, but that's model behaviour, not a hard guarantee (Q49).
 - **One retrieval miss in the eval** (C3, above).
-- **Intel Macs use the JSON fallback store** (no LanceDB binary): same results, cosine computed in JavaScript, fine at this size. Ingest and the server must run in the same mode; if they don't, search says to run `npm run ingest` again.
+- **Intel Macs aren't supported** (Q60). The plan was the JSON fallback store for them (LanceDB has no Intel-Mac build), but the review found that the ONNX runtime behind the local model has no Intel-Mac build either, so the model can't load there; the server now says so in plain words instead of failing with a raw error. The JSON store still covers any machine where only LanceDB fails. Ingest and the server must use the same store setting; if they don't, search says to re-run `npm run ingest` with the server's `FORCE_JSON_STORE` setting.
 - **"Today" is the real date by default.** The demo pins `AS_OF_DATE=2026-12-14` (in `.mcp.json` and the README's Claude Desktop config) so the numbers match; without it, the overdue list depends on the day you run it.
 - **Regenerating the sample data changes the Word files' bytes** even when their content is identical, because the `docx` library embeds the creation time. The committed files are the reference; `npm run generate-data` is only needed to change the data.
 - **The model download is about 90 MB** and needs the internet once; after `npm run setup`, everything works offline.

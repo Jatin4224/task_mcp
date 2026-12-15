@@ -80,8 +80,8 @@ export function checkRecords(records: ChunkRecord[], companyId: string): number 
 
 /**
  * The owner-facing "run ingest first" error (TEST_CASES G3). If the other store kind has an
- * index (e.g. ingest ran with FORCE_JSON_STORE=1 but the server uses LanceDB), say so: the fix
- * is the same, re-run ingest in the mode the server runs in.
+ * index (e.g. ingest ran with FORCE_JSON_STORE=1 but the server uses LanceDB), say so and name
+ * the fix: re-run ingest with the same FORCE_JSON_STORE setting the server uses.
  */
 export function indexMissingError(paths: CompanyPaths, kind: VectorStoreKind): NotFoundError {
   const otherIndexExists =
@@ -90,11 +90,15 @@ export function indexMissingError(paths: CompanyPaths, kind: VectorStoreKind): N
       : existsSync(join(paths.lanceDir, `${TABLE_NAME}.lance`));
   const otherName = kind === 'lancedb' ? 'the JSON fallback store' : 'LanceDB';
   const thisName = kind === 'lancedb' ? 'LanceDB' : 'the JSON fallback store';
-  const detail = otherIndexExists
-    ? `The document index was built with ${otherName}, but the server is using ${thisName}. `
-    : "The document index hasn't been built yet. ";
+  if (otherIndexExists) {
+    return new NotFoundError(
+      `The document index was built with ${otherName}, but the server is using ${thisName}. ` +
+        'Run `npm run ingest` with the same FORCE_JSON_STORE setting the server uses ' +
+        '(FORCE_JSON_STORE=1 for the JSON store), then try again.',
+    );
+  }
   return new NotFoundError(
-    `${detail}Run \`npm run ingest\` (or \`npm run setup\`) in the project folder, then try again.`,
+    "The document index hasn't been built yet. Run `npm run ingest` (or `npm run setup`) in the project folder, then try again.",
   );
 }
 

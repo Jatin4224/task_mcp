@@ -124,7 +124,9 @@ async function main(): Promise<void> {
     const before = await followUpCount();
     const args = {
       customer: String(b2.top_overdue_customer),
-      note: 'Call about the overdue invoices (₹4,12,350.00 more than 30 days overdue).',
+      // Unique per run, so a record left by an interrupted earlier run can't turn 'saved' into
+      // 'already_saved' (the restore in finally is skipped on Ctrl+C).
+      note: `Call about the overdue invoices (smoke test ${new Date().toISOString()}).`,
       due_date: '2026-12-15',
     };
     const preview = data(
