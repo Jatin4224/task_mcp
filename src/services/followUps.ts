@@ -9,9 +9,9 @@
  *
  * The token is a SHA-256 of {company, customer, note, due_date, assigned_to}: stateless, no
  * secret, no expiry (Q30). Every detail the Preview showed is in the hash, so if the customer's
- * salesperson changes in customers.csv between preview and confirm, the confirm is refused as
- * "details changed". A stale Preview is also caught because the due date is checked against the
- * As-of date again.
+ * salesperson changes in customers.csv between preview and confirm, the confirm is refused with
+ * CONFIRM_MISMATCH_MESSAGE. A stale Preview is also caught because the due date is checked
+ * against the As-of date again.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
@@ -22,6 +22,13 @@ import { DataError, ValidationError } from '../lib/errors.js';
 import { log } from '../lib/log.js';
 import type { CompanyPaths } from '../tenancy.js';
 import { findCustomer, loadCustomers } from './customers.js';
+
+/**
+ * Why a confirm was refused. The token is a stateless hash (Q30), so the server can't tell which
+ * detail differs; the message says what must match instead (Q62).
+ */
+export const CONFIRM_MISMATCH_MESSAGE =
+  'Nothing was saved: these details do not match the preview, or the preview is out of date. The customer, note and due date must be exactly as in the preview (the note word for word), with its confirmation_token. Please preview again with the details you want to save.';
 
 export interface FollowUpRequest {
   customer: string;
@@ -195,9 +202,7 @@ export async function createFollowUp(
   }
 
   if (suppliedToken !== token) {
-    throw new ValidationError(
-      'The details changed since the preview (or the token is wrong). Nothing was saved. Please preview again.',
-    );
+    throw new ValidationError(CONFIRM_MISMATCH_MESSAGE);
   }
 
   return withFileLock(paths.followUpsFile, async () => {

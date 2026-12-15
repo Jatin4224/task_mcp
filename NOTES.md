@@ -1,6 +1,6 @@
 # Notes: choices, trade-offs and what's next
 
-The short version of why the system is built the way it is. Every decision, with its reason, is in [docs/DECISIONS.md](docs/DECISIONS.md) (F1–F13, Q1–Q58).
+The short version of why the system is built the way it is. Every decision, with its reason, is in [docs/DECISIONS.md](docs/DECISIONS.md) (F1–F13, Q1–Q62).
 
 ## Main choices
 

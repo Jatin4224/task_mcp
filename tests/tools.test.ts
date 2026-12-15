@@ -10,6 +10,7 @@ import { runIngest } from '../src/ingest/index.js';
 import { UNEXPECTED_ERROR_MESSAGE } from '../src/lib/toolResult.js';
 import { NOT_FOUND_MESSAGE } from '../src/services/documentSearch.js';
 import { createFakeEmbedder } from '../src/services/fakeEmbedder.js';
+import { CONFIRM_MISMATCH_MESSAGE } from '../src/services/followUps.js';
 import { openVectorStore } from '../src/services/vectorStore.js';
 import { companyPaths } from '../src/tenancy.js';
 import { CREATE_FOLLOW_UP } from '../src/tools/createFollowUp.js';
@@ -369,7 +370,24 @@ describe('create_follow_up', () => {
       confirmation_token,
     });
     expect(result.isError).toBe(true);
-    expect(textOf(result)).toMatch(/details changed since the preview/i);
+    expect(textOf(result)).toBe(CONFIRM_MISMATCH_MESSAGE);
+    expect(existsSync(followUpsFile())).toBe(false);
+  });
+
+  it('E5: a confirm with a reworded note gets the "exactly as in the preview" refusal over MCP', async () => {
+    const preview = await mcp.call(CREATE_FOLLOW_UP, BASE);
+    expect(preview.isError).toBeFalsy();
+    const { confirmation_token } = preview.structuredContent as { confirmation_token: string };
+    const result = await mcp.call(CREATE_FOLLOW_UP, {
+      ...BASE,
+      note: 'Call them about the ₹25,000 overdue',
+      confirm: true,
+      confirmation_token,
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe(
+      'Nothing was saved: these details do not match the preview, or the preview is out of date. The customer, note and due date must be exactly as in the preview (the note word for word), with its confirmation_token. Please preview again with the details you want to save.',
+    );
     expect(existsSync(followUpsFile())).toBe(false);
   });
 
