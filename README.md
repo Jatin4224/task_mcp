@@ -4,7 +4,7 @@ An MCP server that lets the owner of **Sharma Building Supplies** (a fictional c
 
 It runs entirely on your machine, with **no accounts and no API keys**.
 
-> 🎥 **Demo video:** _[link to be added]_ <!-- VIDEO LINK: replace with the unlisted YouTube URL -->
+> 🎥 **Demo video (3 min 23 s):** [watch on YouTube](https://www.youtube.com/watch?v=Xo4ZYTOEosI): the four demo questions in Claude Desktop, plus proof that the follow-up was saved.
 
 > All company data in this repo is **fictional**, generated for the OARTH assignment (the official data folder hadn't arrived). Every document carries a footer saying so.
 
