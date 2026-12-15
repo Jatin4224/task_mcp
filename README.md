@@ -84,6 +84,11 @@ The five customers more than 30 days overdue (₹, as of 14 Dec 2026): Shree Gan
 
 ## How it works
 
+![How Mini AI Brain works: the owner asks Claude (Claude Desktop or Claude Code); Claude talks to the mini-ai-brain server over MCP on stdio; the server's three tools read LanceDB (search_documents), invoices.csv and customers.csv (get_overdue_invoices) and write followups.json (create_follow_up); npm run ingest turns the PDF and Word files in data/<company>/docs/ into numbered sections, chunks, MiniLM vectors and LanceDB rows.](docs/images/architecture.webp)
+
+<details>
+<summary>Text version of the diagram</summary>
+
 ```
  Owner: "Which customers are more than 30 days overdue?"
         │
@@ -105,6 +110,8 @@ The five customers more than 30 days overdue (₹, as of 14 Dec 2026): Shree Gan
           │                 → "[Doc > Section] text" → MiniLM vectors → LanceDB
    data/<company>/docs/
 ```
+
+</details>
 
 Everything for one company lives under `data/<COMPANY_ID>/`; adding a company means adding a folder and changing `COMPANY_ID`, with no code changes. Every vector query also filters on `company_id`.
 
